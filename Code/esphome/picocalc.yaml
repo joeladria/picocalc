@@ -1,0 +1,205 @@
+# ---------------------------------------------------------------------------
+# PicoCalc hardware template for ESPHome
+# ---------------------------------------------------------------------------
+# Everything below describes the ClockworkPi PicoCalc mainboard V2.0 as wired
+# to the Raspberry Pi Pico footprint. Pin assignments come from
+# clockwork_Mainboard_V2.0_Schematic.pdf and the sample code under Code/.
+#
+#   GP0/GP1    UART0, routed through the back dip switch to the CH340 or STM32
+#   GP2..GP5   PSRAM data lines (ESP-PSRAM64H, 8 MB) - PIO driven, not ESPHome
+#   GP6/GP7    I2C1 to the STM32 south bridge: keyboard, backlights, PMU
+#   GP8/GP9    UART1 to the STM32 debug port
+#   GP10..GP15 SPI1 + DC/RST to the 4" 320x320 ST7365P (ILI9488 compatible) LCD
+#   GP16..GP19 SPI0 to the microSD socket
+#   GP20/GP21  PSRAM chip select and clock
+#   GP22       microSD card detect, active low
+#   GP25/LED   onboard Pico LED
+#   GP26/GP27  PWM audio left/right into the AW8010 amplifiers
+#   GP28       free, brought out to the expansion header
+#
+# Use this file directly (copy it next to the components/ directory and add a
+# wifi:/api: block), or pull it in as a package - see picocalc-example.yaml.
+# ---------------------------------------------------------------------------
+
+substitutions:
+  name: picocalc
+  friendly_name: PicoCalc
+  # rpipicow (Pico W), rpipico, rpipico2w (Pico 2 W) or rpipico2. WiFi needs a
+  # board with the CYW43439 radio, so rpipicow / rpipico2w for a networked build.
+  board: rpipicow
+  # How much of the 320x320 frame is buffered in SRAM. A full 16 bit buffer is
+  # 200 kB, which does not fit in the RP2040's 264 kB, so ESPHome falls back to
+  # drawing in horizontal slices. An RP2350 board (Pico 2 / Pico 2 W, 520 kB)
+  # can afford a bigger fraction, up to 100%.
+  display_buffer_size: "12.5%"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+rp2:
+  board: ${board}
+
+external_components:
+  # Drives the STM32 south bridge (keyboard, backlights, battery, power off).
+  # Published copy: github://clockworkpi/PicoCalc/Code/esphome/components@master
+  - source:
+      type: local
+      path: components
+    components: [picocalc]
+
+logger:
+  # ESPHome logs over USB CDC by default: set the back dip switch so the USB-C
+  # port talks to the Pico instead of the CH340. To watch the boot instead over
+  # a serial adapter, set hardware_uart: UART0 (GP0/GP1, dip switch the other
+  # way round) - the STM32 debug port on UART1 is not a logger target.
+  # The default DEBUG level is what makes the key logging below visible.
+
+# The south bridge is the only device on this bus and its firmware asks for
+# 10 kHz; it is an interrupt driven Arduino I2C slave and drops bytes faster.
+i2c:
+  - id: bus_south_bridge
+    sda: GPIO6
+    scl: GPIO7
+    frequency: 10kHz
+    scan: false
+
+spi:
+  - id: spi_lcd
+    clk_pin: GPIO10
+    mosi_pin: GPIO11
+    miso_pin: GPIO12
+
+  # SPI0 goes to the microSD socket. ESPHome has no SD card component for the
+  # RP2 platform yet, so the bus is left out rather than claimed for nothing:
+  # - id: spi_sd
+  #   clk_pin: GPIO18
+  #   mosi_pin: GPIO19
+  #   miso_pin: GPIO16
+
+picocalc:
+  - id: south_bridge
+    i2c_id: bus_south_bridge
+    address: 0x1F
+    # The matrix is scanned every 16 ms in the STM32 firmware.
+    key_poll_interval: 20ms
+    battery_update_interval: 60s
+    on_key:
+      - logger.log:
+          level: DEBUG
+          format: "PicoCalc key 0x%02X (%s), state %u"
+          args: ["key", "name.c_str()", "state"]
+
+display:
+  - platform: mipi_spi
+    id: picocalc_lcd
+    # ILI9488_A carries the same init sequence the PicoCalc firmware writes; the
+    # panel itself is an ST7365P driving a 320x320 window of it, and it only
+    # takes 18 bit pixels over SPI, which this model already knows.
+    model: ILI9488_A
+    spi_id: spi_lcd
+    cs_pin: GPIO13
+    dc_pin: GPIO14
+    reset_pin: GPIO15
+    dimensions:
+      width: 320
+      height: 320
+    color_order: bgr
+    # The firmware turns display inversion on for this panel.
+    invert_colors: true
+    # The RP2 SPI divider only lands on 15.625/31.25/62.5 MHz here; the vendor
+    # firmware clocks this panel at 25 MHz, so 31.25 MHz is the nearest step up.
+    # Drop to 15.625MHz if the display shows tearing or garbage.
+    data_rate: 31.25MHz
+    buffer_size: ${display_buffer_size}
+    update_interval: 1s
+    lambda: |-
+      it.printf(5, 5, id(picocalc_font), "${friendly_name}");
+      it.printf(5, 35, id(picocalc_font), "Battery: %.0f%%", id(battery_level).state);
+      it.printf(5, 65, id(picocalc_font), "Key: %s", id(last_key).state.c_str());
+
+font:
+  - id: picocalc_font
+    file: "gfonts://Roboto"
+    size: 24
+
+output:
+  # Both backlights hang off the STM32, which dims them with its own PWM.
+  - platform: picocalc
+    id: lcd_backlight_output
+    picocalc_id: south_bridge
+    channel: lcd
+  - platform: picocalc
+    id: keyboard_backlight_output
+    picocalc_id: south_bridge
+    channel: keyboard
+
+  # PWM audio. GP26 and GP27 share PWM slice 5, so they are the two channels of
+  # one stereo pair feeding the AW8010 amplifiers.
+  - platform: rp2040_pwm
+    id: audio_left
+    pin: GPIO26
+  - platform: rp2040_pwm
+    id: audio_right
+    pin: GPIO27
+
+  - platform: gpio
+    id: onboard_led_output
+    pin: LED
+
+light:
+  - platform: monochromatic
+    id: lcd_backlight
+    name: "Display backlight"
+    output: lcd_backlight_output
+    restore_mode: RESTORE_DEFAULT_ON
+  - platform: monochromatic
+    id: keyboard_backlight
+    name: "Keyboard backlight"
+    output: keyboard_backlight_output
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: binary
+    id: onboard_led
+    name: "Onboard LED"
+    output: onboard_led_output
+
+# Plays through the left speaker channel; the right one stays free for a second
+# tone generator or for a media player component.
+rtttl:
+  id: buzzer
+  output: audio_left
+
+sensor:
+  - platform: picocalc
+    id: battery_level
+    picocalc_id: south_bridge
+    name: "Battery level"
+
+binary_sensor:
+  - platform: picocalc
+    id: battery_charging
+    picocalc_id: south_bridge
+    name: "Battery charging"
+
+  - platform: gpio
+    id: sd_card_present
+    name: "SD card"
+    device_class: presence
+    pin:
+      number: GPIO22
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+text_sensor:
+  - platform: picocalc
+    id: last_key
+    picocalc_id: south_bridge
+    name: "Last key"
+
+button:
+  - platform: picocalc
+    id: power_off
+    picocalc_id: south_bridge
+    name: "Power off"
