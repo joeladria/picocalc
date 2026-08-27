@@ -15,6 +15,7 @@ way (hold BOOTSEL, drop the `.uf2` on the RPI-RP2 drive).
 | --- | --- |
 | `picocalc.yaml` | The hardware template: every peripheral on the board, with the pins from the schematic. |
 | `picocalc-example.yaml` | A device built on top of it: WiFi, the Home Assistant API, OTA and a few key bindings. |
+| `picocalc-lvgl.yaml` | A three page LVGL test GUI: network, Home Assistant, clock, battery, backlights, speaker and keyboard. |
 | `components/picocalc/` | External component for the STM32 south bridge (keyboard, backlights, battery, power off). |
 
 ## Requirements
@@ -29,7 +30,8 @@ way (hold BOOTSEL, drop the `.uf2` on the RPI-RP2 drive).
 ## Getting started
 
 ```bash
-cp picocalc-example.yaml my-picocalc.yaml   # keep it next to picocalc.yaml and components/
+cp picocalc-example.yaml my-picocalc.yaml   # or picocalc-lvgl.yaml for the GUI
+                                            # keep it next to picocalc.yaml and components/
 $EDITOR my-picocalc.yaml                    # set the name and the board
 $EDITOR secrets.yaml                        # wifi_ssid, wifi_password, api_encryption_key, ota_password
 esphome run my-picocalc.yaml
@@ -52,7 +54,48 @@ packages:
 
 Package lists are concatenated rather than merged, so add to the blocks the template
 already declares with `!extend` (as the example does for `picocalc: - id: !extend south_bridge`)
-rather than declaring them a second time.
+rather than declaring them a second time. `!remove` takes something back out, which is how
+the GUI drops the template's display lambda.
+
+## The LVGL test GUI
+
+`picocalc-lvgl.yaml` is the same hardware with a screen you can drive from the keyboard.
+It builds on the template as a package, takes the demo lambda and font off the display so
+LVGL owns the panel, and puts three pages on it:
+
+| Page | Shows | Tests |
+| --- | --- | --- |
+| Network (F1) | SSID, IP, signal strength bar, Home Assistant link LED, uptime | WiFi, the API connection, `wifi_signal` and `wifi_info` |
+| Power (F2) | Battery bar and charge state, SD card presence, both backlight sliders | The south bridge gauge, backlight writes, card detect |
+| Keys (F3) | Last key with its code, a press counter, LED switch, "Play a tune", "Power off" | The keyboard, `rtttl` on the speaker, the buttons |
+
+A status bar across the top carries the clock (SNTP) and the battery percentage on every
+page. Keyboard bindings:
+
+| Key | Does |
+| --- | --- |
+| Tab | Move focus to the next widget |
+| Up / Down / Left / Right | Move within the focused widget, or adjust a slider in edit mode |
+| Enter | Click a button, or enter and leave edit mode on a slider |
+| F1 / F2 / F3 | Jump to a page |
+| Esc | Back to the Network page |
+
+That works because the component can publish individual keys as binary sensors, which is
+what LVGL's `keypads:` wants:
+
+```yaml
+binary_sensor:
+  - platform: picocalc
+    type: key
+    key: up          # a name, a single quoted character, or a raw code like 0x91
+    id: key_up
+```
+
+LVGL on a 320x320 screen is demanding for an RP2040. The GUI keeps the draw buffer at an
+eighth of the screen (about 26 kB) on top of LVGL's own heap; if it fails to allocate,
+lower `buffer_size` further or move to an RP2350 board, which has twice the SRAM. LVGL logs
+the buffer it settled on at boot. Building it also pulls the LVGL library from the
+PlatformIO registry, so the first compile needs network access.
 
 ## Hardware map
 
@@ -88,7 +131,7 @@ schematic labels GP26 `PWM_L` and GP27 `PWM_R`, which is what this template foll
 | `display` | 320x320, drawn in slices, with a demo lambda showing battery and last key |
 | Display backlight, Keyboard backlight | Dimmable lights, both driven by the STM32 |
 | Onboard LED | Binary light |
-| Battery level, Battery charging | From the AXP2101, refreshed every 60 s |
+| Battery level, Battery charging | From the AXP2101, refreshed every 60 s (`type: charging`) |
 | Last key | Text sensor with the name of the last key pressed |
 | SD card | Presence binary sensor on GP22 |
 | Power off | Button that asks the PMU to cut power |
@@ -143,6 +186,9 @@ Registers, from `Code/picocalc_keyboard/reg.h`:
 | `0x0B` | Battery: bit 7 is charging, bits 0-6 are the percentage |
 | `0x0E` | Power off after N seconds, minimum 6 |
 
+Beyond the entities above, the component publishes any key as a binary sensor
+(`type: key`), which is how the LVGL GUI navigates.
+
 Writes set bit 7 of the register number. Because the firmware clamps the LCD backlight at 16,
 turning that light off in Home Assistant dims the screen rather than blanking it.
 
@@ -183,8 +229,8 @@ The SPI clock is 31.25 MHz because that is the nearest divider the RP2 offers ab
 
 ## Checked
 
-* `esphome config` passes for both `picocalc.yaml` and `picocalc-example.yaml` on ESPHome
-  2026.8.1.
+* `esphome config` passes for `picocalc.yaml`, `picocalc-example.yaml` and
+  `picocalc-lvgl.yaml` on ESPHome 2026.8.1.
 * The `picocalc` component and the C++ ESPHome generates around it compile clean
   (`g++ -fsyntax-only`, host build tree). Nothing in the component is RP2 specific.
 * The full RP2 firmware build was **not** run: ESPHome generated the sources, but the

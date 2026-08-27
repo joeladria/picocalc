@@ -16,6 +16,7 @@
 #endif
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace esphome {
@@ -82,6 +83,10 @@ class PicoCalcSouthBridge : public Component, public i2c::I2CDevice {
 #endif
 #ifdef USE_BINARY_SENSOR
   void set_charging_binary_sensor(binary_sensor::BinarySensor *sensor) { this->charging_binary_sensor_ = sensor; }
+  /// Publish one key's up/down state, e.g. to drive an LVGL keypad.
+  void add_key_binary_sensor(uint8_t key, binary_sensor::BinarySensor *sensor) {
+    this->key_binary_sensors_.emplace_back(key, sensor);
+  }
 #endif
 #ifdef USE_TEXT_SENSOR
   void set_key_text_sensor(text_sensor::TextSensor *sensor) { this->key_text_sensor_ = sensor; }
@@ -123,6 +128,7 @@ class PicoCalcSouthBridge : public Component, public i2c::I2CDevice {
 #endif
 #ifdef USE_BINARY_SENSOR
   binary_sensor::BinarySensor *charging_binary_sensor_{nullptr};
+  std::vector<std::pair<uint8_t, binary_sensor::BinarySensor *>> key_binary_sensors_;
 #endif
 #ifdef USE_TEXT_SENSOR
   text_sensor::TextSensor *key_text_sensor_{nullptr};

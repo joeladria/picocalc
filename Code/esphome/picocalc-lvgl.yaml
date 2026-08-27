@@ -1,0 +1,463 @@
+# ---------------------------------------------------------------------------
+# PicoCalc LVGL test GUI
+# ---------------------------------------------------------------------------
+# A three page interface that exercises the hardware from the screen itself:
+# network and Home Assistant status, the clock, the battery gauge, both
+# backlights, the speaker, the buttons and the keyboard.
+#
+# The keyboard drives LVGL as a keypad:
+#   Tab            move focus to the next widget
+#   Up/Down/Left/Right   move within, or adjust, the focused widget
+#   Enter          click, or enter/leave edit mode on a slider
+#   F1/F2/F3       jump to the Network, Power and Keys pages
+#   Esc            back to the Network page
+#
+# LVGL wants a screen it owns, so this removes the demo lambda and font the
+# hardware template draws with and hands the panel over.
+#
+# LVGL plus a 320x320 screen is a lot to ask of an RP2040: this keeps the draw
+# buffer at an eighth of the screen (~26 kB). If it runs out of memory, an
+# RP2350 board (Pico 2 W) has twice the SRAM. Watch the log on boot - LVGL
+# reports the buffer it managed to allocate.
+# ---------------------------------------------------------------------------
+
+substitutions:
+  name: picocalc-gui
+  friendly_name: PicoCalc
+  board: rpipicow
+
+packages:
+  picocalc: !include picocalc.yaml
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+time:
+  - platform: sntp
+    id: sntp_time
+
+# LVGL owns the display now: no lambda, no drawing from ESPHome's side.
+display:
+  - id: !extend picocalc_lcd
+    lambda: !remove
+    update_interval: never
+
+font:
+  - id: !remove picocalc_font
+
+# Poll the gauge often enough that the bar on screen means something.
+picocalc:
+  - id: !extend south_bridge
+    battery_update_interval: 10s
+    on_key:
+      - lvgl.label.update:
+          id: lbl_last_key
+          text:
+            format: "%s  (0x%02X)"
+            args: ["name.c_str()", "key"]
+      - lambda: |-
+          if (state == picocalc::KEY_STATE_PRESSED)
+            id(key_presses) += 1;
+      - if:
+          condition:
+            lambda: "return state == picocalc::KEY_STATE_PRESSED && key == 0x81;"  # F1
+          then:
+            - lvgl.page.show: page_network
+      - if:
+          condition:
+            lambda: "return state == picocalc::KEY_STATE_PRESSED && key == 0x82;"  # F2
+          then:
+            - lvgl.page.show: page_power
+      - if:
+          condition:
+            lambda: "return state == picocalc::KEY_STATE_PRESSED && key == 0x83;"  # F3
+          then:
+            - lvgl.page.show: page_keys
+      - if:
+          condition:
+            lambda: "return state == picocalc::KEY_STATE_PRESSED && key == 0xB1;"  # Esc
+          then:
+            - lvgl.page.show: page_network
+
+globals:
+  - id: key_presses
+    type: int
+    initial_value: "0"
+
+# The keys LVGL navigates with. No names, so they stay off Home Assistant.
+binary_sensor:
+  - platform: picocalc
+    type: key
+    key: up
+    id: key_up
+  - platform: picocalc
+    type: key
+    key: down
+    id: key_down
+  - platform: picocalc
+    type: key
+    key: left
+    id: key_left
+  - platform: picocalc
+    type: key
+    key: right
+    id: key_right
+  - platform: picocalc
+    type: key
+    key: enter
+    id: key_enter
+  - platform: picocalc
+    type: key
+    key: escape
+    id: key_escape
+  - platform: picocalc
+    type: key
+    key: tab
+    id: key_tab
+  - platform: picocalc
+    type: key
+    key: backspace
+    id: key_backspace
+
+  - platform: status
+    id: ha_connected
+    name: "Home Assistant"
+    on_press:
+      - lvgl.led.update:
+          id: led_ha
+          brightness: 100%
+      - lvgl.label.update:
+          id: lbl_ha
+          text: "Home Assistant: connected"
+    on_release:
+      - lvgl.led.update:
+          id: led_ha
+          brightness: 10%
+      - lvgl.label.update:
+          id: lbl_ha
+          text: "Home Assistant: offline"
+
+  - id: !extend battery_charging
+    on_press:
+      - lvgl.label.update:
+          id: lbl_charging
+          text: "charging"
+    on_release:
+      - lvgl.label.update:
+          id: lbl_charging
+          text: "on battery"
+
+  - id: !extend sd_card_present
+    on_press:
+      - lvgl.label.update:
+          id: lbl_sd
+          text: "SD card: inserted"
+    on_release:
+      - lvgl.label.update:
+          id: lbl_sd
+          text: "SD card: empty"
+
+sensor:
+  - platform: wifi_signal
+    id: wifi_rssi
+    name: "WiFi signal"
+    update_interval: 10s
+    on_value:
+      - lvgl.label.update:
+          id: lbl_rssi
+          text:
+            format: "Signal: %.0f dBm"
+            args: [x]
+      - lvgl.bar.update:
+          id: bar_rssi
+          # -90 dBm and worse reads empty, -40 dBm and better reads full.
+          value: !lambda "return (int) clamp((x + 90.0f) * 2.0f, 0.0f, 100.0f);"
+
+  - platform: uptime
+    id: uptime_seconds
+    internal: true
+
+  - id: !extend battery_level
+    on_value:
+      - lvgl.bar.update:
+          id: bar_battery
+          value: !lambda "return (int) x;"
+      - lvgl.label.update:
+          id: lbl_battery
+          text:
+            format: "%.0f%%"
+            args: [x]
+
+text_sensor:
+  - platform: wifi_info
+    ssid:
+      id: wifi_ssid_text
+      on_value:
+        - lvgl.label.update:
+            id: lbl_ssid
+            text: !lambda 'return "SSID: " + x;'
+    ip_address:
+      id: wifi_ip_text
+      on_value:
+        - lvgl.label.update:
+            id: lbl_ip
+            text: !lambda 'return "IP: " + x;'
+
+button:
+  - platform: restart
+    id: restart_button
+    name: "Restart"
+
+interval:
+  - interval: 1s
+    then:
+      - lvgl.label.update:
+          id: lbl_clock
+          text: !lambda |-
+            auto now = id(sntp_time).now();
+            if (!now.is_valid())
+              return std::string("--:--:--");
+            return now.strftime("%H:%M:%S");
+      - lvgl.label.update:
+          id: lbl_uptime
+          text: !lambda |-
+            uint32_t seconds = (uint32_t) id(uptime_seconds).state;
+            char buf[32];
+            snprintf(buf, sizeof(buf), "Uptime: %02u:%02u:%02u", seconds / 3600, (seconds / 60) % 60,
+                     seconds % 60);
+            return std::string(buf);
+      - lvgl.label.update:
+          id: lbl_keys
+          text:
+            format: "Keys seen: %d"
+            args: ["id(key_presses)"]
+
+lvgl:
+  displays: [picocalc_lcd]
+  # An eighth of the screen, ~26 kB. Raise it on an RP2350 board.
+  buffer_size: 12%
+  default_font: montserrat_14
+  log_level: WARN
+
+  keypads:
+    - up: key_up
+      down: key_down
+      left: key_left
+      right: key_right
+      enter: key_enter
+      esc: key_escape
+      next: key_tab
+      backspace: key_backspace
+      long_press_time: 400ms
+      long_press_repeat_time: 120ms
+
+  # Clock and battery, on every page.
+  top_layer:
+    widgets:
+      - obj:
+          align: top_mid
+          width: 100%
+          height: 30
+          pad_all: 4
+          radius: 0
+          border_width: 0
+          bg_color: 0x1B1B1B
+          bg_opa: cover
+          scrollable: false
+          widgets:
+            - label:
+                id: lbl_clock
+                align: left_mid
+                text: "--:--:--"
+                text_color: 0xE0E0E0
+            - label:
+                id: lbl_battery
+                align: right_mid
+                text: "--%"
+                text_color: 0xE0E0E0
+
+  pages:
+    # -- Network and Home Assistant ---------------------------------------
+    - id: page_network
+      pad_top: 34
+      pad_all: 8
+      widgets:
+        - label:
+            align: top_mid
+            y: 26
+            text: "Network"
+            text_font: montserrat_20
+        - obj:
+            align: top_left
+            y: 60
+            width: 100%
+            height: 190
+            pad_all: 8
+            layout:
+              type: flex
+              flex_flow: column
+              flex_align_main: space_evenly
+            widgets:
+              - label:
+                  id: lbl_ssid
+                  text: "SSID: -"
+              - label:
+                  id: lbl_ip
+                  text: "IP: -"
+              - label:
+                  id: lbl_rssi
+                  text: "Signal: -"
+              - bar:
+                  id: bar_rssi
+                  width: 100%
+                  height: 14
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+              - obj:
+                  width: 100%
+                  height: size_content
+                  pad_all: 0
+                  border_width: 0
+                  scrollable: false
+                  widgets:
+                    - led:
+                        id: led_ha
+                        align: left_mid
+                        color: 0x33CC33
+                        brightness: 10%
+                        width: 16
+                        height: 16
+                    - label:
+                        id: lbl_ha
+                        align: left_mid
+                        x: 26
+                        text: "Home Assistant: offline"
+              - label:
+                  id: lbl_uptime
+                  text: "Uptime: --:--:--"
+
+    # -- Battery and backlights -------------------------------------------
+    - id: page_power
+      pad_top: 34
+      pad_all: 8
+      widgets:
+        - label:
+            align: top_mid
+            y: 26
+            text: "Power"
+            text_font: montserrat_20
+        - obj:
+            align: top_left
+            y: 60
+            width: 100%
+            height: 200
+            pad_all: 8
+            layout:
+              type: flex
+              flex_flow: column
+              flex_align_main: space_evenly
+            widgets:
+              - label:
+                  id: lbl_charging
+                  text: "on battery"
+              - bar:
+                  id: bar_battery
+                  width: 100%
+                  height: 18
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+              - label:
+                  id: lbl_sd
+                  text: "SD card: -"
+              - label:
+                  text: "Display backlight"
+              - slider:
+                  id: slider_lcd
+                  width: 100%
+                  min_value: 6
+                  max_value: 100
+                  value: 60
+                  on_value:
+                    - light.turn_on:
+                        id: lcd_backlight
+                        brightness: !lambda "return x / 100.0f;"
+              - label:
+                  text: "Keyboard backlight"
+              - slider:
+                  id: slider_kbd
+                  width: 100%
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  on_value:
+                    - light.turn_on:
+                        id: keyboard_backlight
+                        brightness: !lambda "return x / 100.0f;"
+
+    # -- Keyboard, speaker and the two dangerous buttons -------------------
+    - id: page_keys
+      pad_top: 34
+      pad_all: 8
+      widgets:
+        - label:
+            align: top_mid
+            y: 26
+            text: "Keys"
+            text_font: montserrat_20
+        - obj:
+            align: top_left
+            y: 60
+            width: 100%
+            height: 200
+            pad_all: 8
+            layout:
+              type: flex
+              flex_flow: column
+              flex_align_main: space_evenly
+            widgets:
+              - label:
+                  text: "Last key"
+              - label:
+                  id: lbl_last_key
+                  text: "-"
+                  text_font: montserrat_20
+              - label:
+                  id: lbl_keys
+                  text: "Keys seen: 0"
+              - switch:
+                  id: switch_led
+                  on_value:
+                    - light.control:
+                        id: onboard_led
+                        state: !lambda "return x;"
+              - button:
+                  id: btn_tune
+                  width: 100%
+                  on_click:
+                    - rtttl.play:
+                        id: buzzer
+                        rtttl: "test:d=4,o=5,b=180:8c6,8e6,8g6"
+                  widgets:
+                    - label:
+                        align: center
+                        text: "Play a tune"
+              - button:
+                  id: btn_power_off
+                  width: 100%
+                  on_click:
+                    - button.press: power_off
+                  widgets:
+                    - label:
+                        align: center
+                        text: "Power off"

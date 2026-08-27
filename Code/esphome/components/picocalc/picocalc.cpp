@@ -247,6 +247,12 @@ void PicoCalcSouthBridge::handle_key_event_(uint8_t state, uint8_t key) {
   if (this->key_text_sensor_ != nullptr && state == KEY_STATE_PRESSED)
     this->key_text_sensor_->publish_state(name);
 #endif
+#ifdef USE_BINARY_SENSOR
+  for (auto &entry : this->key_binary_sensors_) {
+    if (entry.first == key)
+      entry.second->publish_state(state != KEY_STATE_RELEASED);
+  }
+#endif
 
   for (auto *trigger : this->key_triggers_)
     trigger->trigger(key, state, name);

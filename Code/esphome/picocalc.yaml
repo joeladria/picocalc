@@ -177,6 +177,7 @@ sensor:
 
 binary_sensor:
   - platform: picocalc
+    type: charging
     id: battery_charging
     picocalc_id: south_bridge
     name: "Battery charging"
