@@ -5,6 +5,12 @@
 # network and Home Assistant status, the clock, the battery gauge, both
 # backlights, the speaker, the buttons and the keyboard.
 #
+# The look is 1980s cassette-futurism: black screen, green phosphor line art,
+# square corners, a monospace terminal font and HUD corner brackets, with a
+# single amber control (power off) standing out from the green like a
+# physical warning light. It's all done with an LVGL theme plus a few "line"
+# widgets -- no images or custom fonts, so it costs nothing extra to flash.
+#
 # The keyboard drives LVGL as a keypad:
 #   Tab            move focus to the next widget
 #   Up/Down/Left/Right   move within, or adjust, the focused widget
@@ -137,34 +143,34 @@ binary_sensor:
           brightness: 100%
       - lvgl.label.update:
           id: lbl_ha
-          text: "Home Assistant: connected"
+          text: "HA LINK: ONLINE"
     on_release:
       - lvgl.led.update:
           id: led_ha
           brightness: 10%
       - lvgl.label.update:
           id: lbl_ha
-          text: "Home Assistant: offline"
+          text: "HA LINK: OFFLINE"
 
   - id: !extend battery_charging
     on_press:
       - lvgl.label.update:
           id: lbl_charging
-          text: "charging"
+          text: "CHARGING"
     on_release:
       - lvgl.label.update:
           id: lbl_charging
-          text: "on battery"
+          text: "ON BATTERY"
 
   - id: !extend sd_card_present
     on_press:
       - lvgl.label.update:
           id: lbl_sd
-          text: "SD card: inserted"
+          text: "SD: PRESENT"
     on_release:
       - lvgl.label.update:
           id: lbl_sd
-          text: "SD card: empty"
+          text: "SD: ABSENT"
 
 sensor:
   - platform: wifi_signal
@@ -175,7 +181,7 @@ sensor:
       - lvgl.label.update:
           id: lbl_rssi
           text:
-            format: "Signal: %.0f dBm"
+            format: "SIGNAL: %.0f dBm"
             args: [x]
       - lvgl.bar.update:
           id: bar_rssi
@@ -232,21 +238,103 @@ interval:
           text: !lambda |-
             uint32_t seconds = (uint32_t) id(uptime_seconds).state;
             char buf[32];
-            snprintf(buf, sizeof(buf), "Uptime: %02u:%02u:%02u", seconds / 3600, (seconds / 60) % 60,
+            snprintf(buf, sizeof(buf), "UPTIME %02u:%02u:%02u", seconds / 3600, (seconds / 60) % 60,
                      seconds % 60);
             return std::string(buf);
       - lvgl.label.update:
           id: lbl_keys
           text:
-            format: "Keys seen: %d"
+            format: "KEYS: %d"
             args: ["id(key_presses)"]
 
 lvgl:
   displays: [picocalc_lcd]
   # An eighth of the screen, ~26 kB. Raise it on an RP2350 board.
   buffer_size: 12%
-  default_font: montserrat_14
+  default_font: unscii_16
   log_level: WARN
+
+  # Cassette-futurism: black screen, phosphor-green line art, square corners,
+  # a bitmap terminal font. Every widget type gets a flat, unfilled outline
+  # by default; the two "on" states below (a pressed button, a filled bar or
+  # slider indicator) are the only solid fills on the whole screen.
+  theme:
+    dark_mode: true
+    page:
+      bg_color: 0x000000
+      bg_opa: cover
+    obj:
+      bg_color: 0x000000
+      bg_opa: cover
+      border_color: 0x1F5C33
+      border_width: 1
+      radius: 0
+      text_color: 0x33FF66
+      text_font: unscii_16
+      pad_all: 0
+    label:
+      text_color: 0x33FF66
+      text_font: unscii_16
+      bg_opa: transp
+    button:
+      bg_color: 0x000000
+      bg_opa: cover
+      border_color: 0x33FF66
+      border_width: 1
+      radius: 0
+      pressed:
+        bg_color: 0x33FF66
+        bg_opa: cover
+        text_color: 0x000000
+    bar:
+      bg_color: 0x000000
+      bg_opa: cover
+      border_color: 0x1F5C33
+      border_width: 1
+      radius: 0
+      indicator:
+        bg_color: 0x33FF66
+        bg_opa: cover
+        radius: 0
+    slider:
+      bg_color: 0x000000
+      bg_opa: cover
+      border_color: 0x1F5C33
+      border_width: 1
+      radius: 0
+      indicator:
+        bg_color: 0x33FF66
+        bg_opa: cover
+        radius: 0
+      knob:
+        bg_color: 0x000000
+        bg_opa: cover
+        border_color: 0x33FF66
+        border_width: 2
+        radius: 0
+    switch:
+      bg_color: 0x000000
+      bg_opa: cover
+      border_color: 0x1F5C33
+      border_width: 1
+      radius: 0
+      indicator:
+        bg_color: 0x33FF66
+        bg_opa: cover
+        radius: 0
+      knob:
+        bg_color: 0x000000
+        bg_opa: cover
+        border_color: 0x33FF66
+        border_width: 2
+        radius: 0
+    led:
+      border_color: 0x1F5C33
+      border_width: 1
+      radius: 0
+    line:
+      line_color: 0x33FF66
+      line_width: 2
 
   keypads:
     - up: key_up
@@ -260,47 +348,82 @@ lvgl:
       long_press_time: 400ms
       long_press_repeat_time: 120ms
 
-  # Clock and battery, on every page.
+  # A HUD frame that sits on every page: a thin rule under the clock/battery
+  # readout, and four corner brackets, like a viewfinder overlay.
   top_layer:
     widgets:
       - obj:
           align: top_mid
           width: 100%
-          height: 30
+          height: 26
           pad_all: 4
-          radius: 0
-          border_width: 0
-          bg_color: 0x1B1B1B
-          bg_opa: cover
+          bg_opa: transp
+          border_width: 1
+          border_side: bottom
+          border_color: 0x33FF66
           scrollable: false
           widgets:
             - label:
                 id: lbl_clock
                 align: left_mid
                 text: "--:--:--"
-                text_color: 0xE0E0E0
             - label:
                 id: lbl_battery
                 align: right_mid
                 text: "--%"
-                text_color: 0xE0E0E0
+      - line:
+          align: top_left
+          x: 3
+          y: 3
+          width: 14
+          height: 14
+          bg_opa: transp
+          border_width: 0
+          points: [[0, 14], [0, 0], [14, 0]]
+      - line:
+          align: top_right
+          x: -3
+          y: 3
+          width: 14
+          height: 14
+          bg_opa: transp
+          border_width: 0
+          points: [[0, 0], [14, 0], [14, 14]]
+      - line:
+          align: bottom_left
+          x: 3
+          y: -3
+          width: 14
+          height: 14
+          bg_opa: transp
+          border_width: 0
+          points: [[0, 0], [0, 14], [14, 14]]
+      - line:
+          align: bottom_right
+          x: -3
+          y: -3
+          width: 14
+          height: 14
+          bg_opa: transp
+          border_width: 0
+          points: [[14, 0], [14, 14], [0, 14]]
 
   pages:
     # -- Network and Home Assistant ---------------------------------------
     - id: page_network
-      pad_top: 34
+      pad_top: 30
       pad_all: 8
       widgets:
         - label:
             align: top_mid
-            y: 26
-            text: "Network"
-            text_font: montserrat_20
+            y: 22
+            text: "[ NETWORK ]"
+            text_letter_space: 2
         - obj:
             align: top_left
-            y: 60
+            y: 54
             width: 100%
-            height: 190
+            height: 196
             pad_all: 8
             layout:
               type: flex
@@ -315,7 +438,7 @@ lvgl:
                   text: "IP: -"
               - label:
                   id: lbl_rssi
-                  text: "Signal: -"
+                  text: "SIGNAL: -"
               - bar:
                   id: bar_rssi
                   width: 100%
@@ -328,12 +451,13 @@ lvgl:
                   height: size_content
                   pad_all: 0
                   border_width: 0
+                  bg_opa: transp
                   scrollable: false
                   widgets:
                     - led:
                         id: led_ha
                         align: left_mid
-                        color: 0x33CC33
+                        color: 0x33FF66
                         brightness: 10%
                         width: 16
                         height: 16
@@ -341,26 +465,26 @@ lvgl:
                         id: lbl_ha
                         align: left_mid
                         x: 26
-                        text: "Home Assistant: offline"
+                        text: "HA LINK: OFFLINE"
               - label:
                   id: lbl_uptime
-                  text: "Uptime: --:--:--"
+                  text: "UPTIME --:--:--"
 
     # -- Battery and backlights -------------------------------------------
     - id: page_power
-      pad_top: 34
+      pad_top: 30
       pad_all: 8
       widgets:
         - label:
             align: top_mid
-            y: 26
-            text: "Power"
-            text_font: montserrat_20
+            y: 22
+            text: "[ POWER ]"
+            text_letter_space: 2
         - obj:
             align: top_left
-            y: 60
+            y: 54
             width: 100%
-            height: 200
+            height: 206
             pad_all: 8
             layout:
               type: flex
@@ -369,7 +493,7 @@ lvgl:
             widgets:
               - label:
                   id: lbl_charging
-                  text: "on battery"
+                  text: "ON BATTERY"
               - bar:
                   id: bar_battery
                   width: 100%
@@ -379,9 +503,9 @@ lvgl:
                   value: 0
               - label:
                   id: lbl_sd
-                  text: "SD card: -"
+                  text: "SD: -"
               - label:
-                  text: "Display backlight"
+                  text: "DISPLAY BACKLIGHT"
               - slider:
                   id: slider_lcd
                   width: 100%
@@ -393,7 +517,7 @@ lvgl:
                         id: lcd_backlight
                         brightness: !lambda "return x / 100.0f;"
               - label:
-                  text: "Keyboard backlight"
+                  text: "KEYBOARD BACKLIGHT"
               - slider:
                   id: slider_kbd
                   width: 100%
@@ -407,19 +531,19 @@ lvgl:
 
     # -- Keyboard, speaker and the two dangerous buttons -------------------
     - id: page_keys
-      pad_top: 34
+      pad_top: 30
       pad_all: 8
       widgets:
         - label:
             align: top_mid
-            y: 26
-            text: "Keys"
-            text_font: montserrat_20
+            y: 22
+            text: "[ KEYS ]"
+            text_letter_space: 2
         - obj:
             align: top_left
-            y: 60
+            y: 54
             width: 100%
-            height: 200
+            height: 206
             pad_all: 8
             layout:
               type: flex
@@ -427,14 +551,13 @@ lvgl:
               flex_align_main: space_evenly
             widgets:
               - label:
-                  text: "Last key"
+                  text: "LAST KEY"
               - label:
                   id: lbl_last_key
                   text: "-"
-                  text_font: montserrat_20
               - label:
                   id: lbl_keys
-                  text: "Keys seen: 0"
+                  text: "KEYS: 0"
               - switch:
                   id: switch_led
                   on_value:
@@ -451,13 +574,19 @@ lvgl:
                   widgets:
                     - label:
                         align: center
-                        text: "Play a tune"
+                        text: "PLAY TUNE"
               - button:
                   id: btn_power_off
                   width: 100%
+                  border_color: 0xFFB000
+                  pressed:
+                    bg_color: 0xFFB000
+                    bg_opa: cover
+                    text_color: 0x000000
                   on_click:
                     - button.press: power_off
                   widgets:
                     - label:
                         align: center
-                        text: "Power off"
+                        text: "POWER OFF"
+                        text_color: 0xFFB000

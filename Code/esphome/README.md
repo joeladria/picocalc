@@ -15,7 +15,7 @@ way (hold BOOTSEL, drop the `.uf2` on the RPI-RP2 drive).
 | --- | --- |
 | `picocalc.yaml` | The hardware template: every peripheral on the board, with the pins from the schematic. |
 | `picocalc-example.yaml` | A device built on top of it: WiFi, the Home Assistant API, OTA and a few key bindings. |
-| `picocalc-lvgl.yaml` | A three page LVGL test GUI: network, Home Assistant, clock, battery, backlights, speaker and keyboard. |
+| `picocalc-lvgl.yaml` | A three page LVGL test GUI, styled as a 1980s cassette-futurism HUD: network, Home Assistant, clock, battery, backlights, speaker and keyboard. |
 | `components/picocalc/` | External component for the STM32 south bridge (keyboard, backlights, battery, power off). |
 
 ## Requirements
@@ -61,7 +61,26 @@ the GUI drops the template's display lambda.
 
 `picocalc-lvgl.yaml` is the same hardware with a screen you can drive from the keyboard.
 It builds on the template as a package, takes the demo lambda and font off the display so
-LVGL owns the panel, and puts three pages on it:
+LVGL owns the panel, and puts three pages on it.
+
+The look is 1980s cassette-futurism: a black screen, green phosphor line art, square
+corners, a bitmap terminal font (`unscii_16`) and HUD corner brackets, with "Power off"
+picked out in amber like a physical warning light. It's all one LVGL `theme:` plus four
+`line:` widgets on the top layer for the corner brackets - no images, no custom fonts,
+nothing that costs flash:
+
+```yaml
+lvgl:
+  theme:
+    dark_mode: true
+    obj: {bg_color: 0x000000, border_color: 0x1F5C33, border_width: 1, radius: 0, text_color: 0x33FF66}
+    bar: {indicator: {bg_color: 0x33FF66, radius: 0}}
+    # ...and so on for button, slider, switch, led, line
+```
+
+Every widget type gets a flat, unfilled outline by default; the pressed state of a button
+and the indicator of a bar or slider are the only solid fills on the whole screen. Swap the
+two hex colors in `theme:` for your own palette to retheme it - the layout doesn't change.
 
 | Page | Shows | Tests |
 | --- | --- | --- |
