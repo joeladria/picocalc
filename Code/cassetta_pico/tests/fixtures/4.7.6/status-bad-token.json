@@ -1,0 +1,12 @@
+{
+ "name": "status-bad-token",
+ "request": {
+  "method": "GET",
+  "path": "/api/status/",
+  "query": ""
+ },
+ "status": 403,
+ "content_type": "application/json",
+ "body": "{\"detail\":\"Invalid v2 token\"}",
+ "route": false
+}

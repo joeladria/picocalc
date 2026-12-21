@@ -1,0 +1,11 @@
+{
+ "name": "site-24-tags",
+ "request": {
+  "method": "GET",
+  "path": "/api/dcim/sites/24/",
+  "query": ""
+ },
+ "status": 200,
+ "content_type": "application/json",
+ "body": "{\"id\":24,\"url\":\"http://netbox.test/api/dcim/sites/24/\",\"display_url\":\"http://netbox.test/dcim/sites/24/\",\"display\":\"Butler Communications\",\"name\":\"Butler Communications\",\"slug\":\"ncsu-128\",\"status\":{\"value\":\"active\",\"label\":\"Active\"},\"region\":{\"id\":40,\"url\":\"http://netbox.test/api/dcim/regions/40/\",\"display\":\"North Carolina\",\"name\":\"North Carolina\",\"slug\":\"us-nc\",\"description\":\"\",\"site_count\":0,\"_depth\":2},\"group\":null,\"tenant\":{\"id\":13,\"url\":\"http://netbox.test/api/tenancy/tenants/13/\",\"display\":\"NC State University\",\"name\":\"NC State University\",\"slug\":\"nc-state\",\"description\":\"\"},\"facility\":\"BUT\",\"time_zone\":null,\"description\":\"\",\"physical_address\":\"3210 Faucette Dr., Raleigh, NC 27607\",\"shipping_address\":\"\",\"latitude\":null,\"longitude\":null,\"owner\":null,\"comments\":\"\",\"asns\":[],\"tags\":[{\"id\":7,\"url\":\"http://netbox.test/api/extras/tags/7/\",\"display_url\":\"http://netbox.test/extras/tags/7/\",\"display\":\"Golf\",\"name\":\"Golf\",\"slug\":\"golf\",\"color\":\"673ab7\"},{\"id\":12,\"url\":\"http://netbox.test/api/extras/tags/12/\",\"display_url\":\"http://netbox.test/extras/tags/12/\",\"display\":\"Lima\",\"name\":\"Lima\",\"slug\":\"lima\",\"color\":\"009688\"},{\"id\":24,\"url\":\"http://netbox.test/api/extras/tags/24/\",\"display_url\":\"http://netbox.test/extras/tags/24/\",\"display\":\"X-ray\",\"name\":\"X-ray\",\"slug\":\"x-ray\",\"color\":\"9e9e9e\"}],\"custom_fields\":{},\"created\":\"2021-04-02T00:00:00Z\",\"last_updated\":\"2021-12-30T15:45:37.371000Z\",\"circuit_count\":1,\"device_count\":2,\"prefix_count\":0,\"rack_count\":1,\"virtualmachine_count\":0,\"vlan_count\":0}"
+}

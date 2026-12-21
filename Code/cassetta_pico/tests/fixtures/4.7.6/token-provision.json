@@ -1,0 +1,11 @@
+{
+ "name": "token-provision",
+ "request": {
+  "method": "POST",
+  "path": "/api/users/tokens/provision/",
+  "query": ""
+ },
+ "status": 201,
+ "content_type": "application/json",
+ "body": "{\"id\":9,\"url\":\"http://netbox.test/api/users/tokens/9/\",\"display_url\":\"http://netbox.test/users/tokens/9/\",\"display\":\"mDpbjwmNCp90\",\"version\":2,\"user\":{\"id\":1,\"url\":\"http://netbox.test/api/users/users/1/\",\"display\":\"admin\",\"username\":\"admin\"},\"key\":\"mDpbjwmNCp90\",\"created\":\"2026-12-21T03:12:24.110208Z\",\"expires\":null,\"last_used\":null,\"enabled\":true,\"write_enabled\":true,\"description\":\"Cassetta PicoCalc\",\"allowed_ips\":[],\"token\":\"v6dK8uJjxWThfKyiqdYM0wWPQtsN8a6qnWeNj0Io\"}"
+}

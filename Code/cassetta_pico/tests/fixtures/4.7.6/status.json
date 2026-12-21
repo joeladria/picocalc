@@ -1,0 +1,11 @@
+{
+ "name": "status",
+ "request": {
+  "method": "GET",
+  "path": "/api/status/",
+  "query": ""
+ },
+ "status": 200,
+ "content_type": "application/json",
+ "body": "{\"django-version\":\"6.1.3\",\"hostname\":\"vm\",\"installed_apps\":{\"django_filters\":\"26.2\",\"django_prometheus\":\"2.4.0\",\"django_rq\":\"4.2.0\",\"django_tables2\":\"3.0.1\",\"drf_spectacular\":\"0.30.0\",\"drf_spectacular_sidecar\":\"2026.10.1\",\"mptt\":\"0.18.0\",\"netbox_branching\":\"1.2.5\",\"netbox_custom_objects\":\"1.0.1\",\"rest_framework\":\"3.18.3\",\"social_django\":\"6.1.0\",\"taggit\":\"7.0.0\",\"timezone_field\":\"7.2.2\"},\"netbox-version\":\"4.7.6\",\"netbox-full-version\":\"4.7.6\",\"plugins\":{\"netbox_branching\":\"1.2.5\",\"netbox_custom_objects\":\"1.0.1\"},\"python-version\":\"3.13.18\",\"rq-workers-running\":1}"
+}

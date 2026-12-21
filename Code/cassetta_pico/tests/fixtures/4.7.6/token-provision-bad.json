@@ -1,0 +1,12 @@
+{
+ "name": "token-provision-bad",
+ "request": {
+  "method": "POST",
+  "path": "/api/users/tokens/provision/",
+  "query": ""
+ },
+ "status": 403,
+ "content_type": "application/json",
+ "body": "{\"detail\":\"Invalid username/password\"}",
+ "route": false
+}

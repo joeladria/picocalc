@@ -1,0 +1,11 @@
+{
+ "name": "api-root",
+ "request": {
+  "method": "GET",
+  "path": "/api/",
+  "query": ""
+ },
+ "status": 200,
+ "content_type": "application/json",
+ "body": "{\"circuits\":\"http://netbox.test/api/circuits/\",\"core\":\"http://netbox.test/api/core/\",\"dcim\":\"http://netbox.test/api/dcim/\",\"extras\":\"http://netbox.test/api/extras/\",\"ipam\":\"http://netbox.test/api/ipam/\",\"plugins\":\"http://netbox.test/api/plugins/\",\"status\":\"http://netbox.test/api/status/\",\"tenancy\":\"http://netbox.test/api/tenancy/\",\"users\":\"http://netbox.test/api/users/\",\"virtualization\":\"http://netbox.test/api/virtualization/\",\"vpn\":\"http://netbox.test/api/vpn/\",\"wireless\":\"http://netbox.test/api/wireless/\"}"
+}

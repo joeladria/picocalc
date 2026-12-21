@@ -1,0 +1,11 @@
+{
+ "name": "site-2",
+ "request": {
+  "method": "GET",
+  "path": "/api/dcim/sites/2/",
+  "query": ""
+ },
+ "status": 200,
+ "content_type": "application/json",
+ "body": "{\"id\":2,\"url\":\"http://netbox.test/api/dcim/sites/2/\",\"display_url\":\"http://netbox.test/dcim/sites/2/\",\"display\":\"DM-Akron\",\"name\":\"DM-Akron\",\"slug\":\"dm-akron\",\"status\":{\"value\":\"active\",\"label\":\"Active\"},\"region\":{\"id\":51,\"url\":\"http://netbox.test/api/dcim/regions/51/\",\"display\":\"Ohio\",\"name\":\"Ohio\",\"slug\":\"us-oh\",\"description\":\"\",\"site_count\":0,\"_depth\":2},\"group\":{\"id\":2,\"url\":\"http://netbox.test/api/dcim/site-groups/2/\",\"display\":\"Branch Offices\",\"name\":\"Branch Offices\",\"slug\":\"branch-offices\",\"description\":\"\",\"site_count\":0,\"_depth\":1},\"tenant\":{\"id\":5,\"url\":\"http://netbox.test/api/tenancy/tenants/5/\",\"display\":\"Dunder-Mifflin, Inc.\",\"name\":\"Dunder-Mifflin, Inc.\",\"slug\":\"dunder-mifflin\",\"description\":\"\"},\"facility\":\"\",\"time_zone\":null,\"description\":\"\",\"physical_address\":\"\",\"shipping_address\":\"\",\"latitude\":null,\"longitude\":null,\"owner\":null,\"comments\":\"\",\"asns\":[],\"tags\":[{\"id\":1,\"url\":\"http://netbox.test/api/extras/tags/1/\",\"display_url\":\"http://netbox.test/extras/tags/1/\",\"display\":\"Alpha\",\"name\":\"Alpha\",\"slug\":\"alpha\",\"color\":\"aa1409\"},{\"id\":2,\"url\":\"http://netbox.test/api/extras/tags/2/\",\"display_url\":\"http://netbox.test/extras/tags/2/\",\"display\":\"Bravo\",\"name\":\"Bravo\",\"slug\":\"bravo\",\"color\":\"f44336\"},{\"id\":7,\"url\":\"http://netbox.test/api/extras/tags/7/\",\"display_url\":\"http://netbox.test/extras/tags/7/\",\"display\":\"Golf\",\"name\":\"Golf\",\"slug\":\"golf\",\"color\":\"673ab7\"}],\"custom_fields\":{},\"created\":\"2020-12-19T00:00:00Z\",\"last_updated\":\"2021-12-30T15:45:37.384000Z\",\"circuit_count\":2,\"device_count\":4,\"prefix_count\":5,\"rack_count\":1,\"virtualmachine_count\":0,\"vlan_count\":3}"
+}

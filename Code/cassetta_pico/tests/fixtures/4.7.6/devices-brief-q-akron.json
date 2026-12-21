@@ -1,0 +1,11 @@
+{
+ "name": "devices-brief-q-akron",
+ "request": {
+  "method": "GET",
+  "path": "/api/dcim/devices/",
+  "query": "brief=1&limit=20&offset=0&q=akron"
+ },
+ "status": 200,
+ "content_type": "application/json",
+ "body": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":27,\"url\":\"http://netbox.test/api/dcim/devices/27/\",\"display\":\"dmi01-akron-pdu01\",\"name\":\"dmi01-akron-pdu01\",\"description\":\"\"},{\"id\":1,\"url\":\"http://netbox.test/api/dcim/devices/1/\",\"display\":\"dmi01-akron-rtr01 (FB-00001)\",\"name\":\"dmi01-akron-rtr01\",\"description\":\"\"},{\"id\":14,\"url\":\"http://netbox.test/api/dcim/devices/14/\",\"display\":\"dmi01-akron-sw01\",\"name\":\"dmi01-akron-sw01\",\"description\":\"\"}]}"
+}

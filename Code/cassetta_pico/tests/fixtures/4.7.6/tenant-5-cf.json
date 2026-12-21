@@ -1,0 +1,11 @@
+{
+ "name": "tenant-5-cf",
+ "request": {
+  "method": "GET",
+  "path": "/api/tenancy/tenants/5/",
+  "query": ""
+ },
+ "status": 200,
+ "content_type": "application/json",
+ "body": "{\"id\":5,\"url\":\"http://netbox.test/api/tenancy/tenants/5/\",\"display_url\":\"http://netbox.test/tenancy/tenants/5/\",\"display\":\"Dunder-Mifflin, Inc.\",\"name\":\"Dunder-Mifflin, Inc.\",\"slug\":\"dunder-mifflin\",\"group\":{\"id\":1,\"url\":\"http://netbox.test/api/tenancy/tenant-groups/1/\",\"display\":\"Customers\",\"name\":\"Customers\",\"slug\":\"customers\",\"description\":\"\",\"tenant_count\":0,\"_depth\":0},\"description\":\"\",\"owner\":null,\"comments\":\"\",\"tags\":[],\"custom_fields\":{\"cust_id\":\"DMI01\"},\"created\":\"2020-12-19T00:00:00Z\",\"last_updated\":\"2020-12-30T18:43:27.515000Z\",\"circuit_count\":26,\"device_count\":39,\"ipaddress_count\":0,\"prefix_count\":68,\"rack_count\":13,\"site_count\":14,\"virtualmachine_count\":0,\"vlan_count\":39,\"vrf_count\":0,\"cluster_count\":0}"
+}

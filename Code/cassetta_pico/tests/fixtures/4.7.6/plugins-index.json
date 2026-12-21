@@ -1,0 +1,11 @@
+{
+ "name": "plugins-index",
+ "request": {
+  "method": "GET",
+  "path": "/api/plugins/",
+  "query": ""
+ },
+ "status": 200,
+ "content_type": "application/json",
+ "body": "{\"installed-plugins\":\"http://netbox.test/api/plugins/installed-plugins/\",\"branching\":\"http://netbox.test/api/plugins/branching/\",\"custom-objects\":\"http://netbox.test/api/plugins/custom-objects/\"}"
+}
